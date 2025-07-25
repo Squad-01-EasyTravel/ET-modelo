@@ -15,7 +15,7 @@ import lombok.ToString;
 
 @Getter
 @Setter
-@ToString(exclude = {"userPassword"})
+@ToString(exclude = {"password"})
 @NoArgsConstructor
 @AllArgsConstructor
 @Schema(description = "DTO para transferência de dados de usuário")
@@ -25,9 +25,9 @@ public class UserDTO {
     private Integer id;
 
     @Schema(example = "jorge.oliveira")
-    @NotBlank(message = "Username é obrigatório")
-    @Size(max = 100, message = "Username deve ter no máximo 100 caracteres")
-    private String username;
+    @NotBlank(message = "Name é obrigatório")
+    @Size(max = 100, message = "Name deve ter no máximo 100 caracteres")
+    private String name;
 
 
     @Schema(example = "jorge.oliveira@gmail.com")
@@ -48,7 +48,7 @@ public class UserDTO {
     @Schema(example = "senhaSegura123")
     @NotBlank(message = "Password é obrigatório")
     @Size(min = 6, message = "Password deve ter no mínimo 6 caracteres")
-    private String userPassword;
+    private String password;
 
     @Schema(example = "+55 11 91234-5678")
     @NotBlank(message = "Telephone é obrigatório")

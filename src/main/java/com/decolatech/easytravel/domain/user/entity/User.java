@@ -10,17 +10,21 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.Collection;
 import java.util.List;
 
 @Entity
 @Table(name = "TB_USERS")
 @Getter
 @Setter
-@ToString(exclude = {"userPassword", "reservations"})
+@ToString(exclude = {"password", "reservations"})
 @NoArgsConstructor
 @AllArgsConstructor
-public class User {
+public class User implements UserDetails {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,7 +32,7 @@ public class User {
     private Integer id;
 
     @Column(name = "USERNAME", nullable = false, length = 100)
-    private String username;
+    private String name;
 
     @Column(name = "EMAIL", nullable = false, length = 100)
     private String email;
@@ -40,7 +44,7 @@ public class User {
     private String passport;
 
     @Column(name = "USER_PASSWORD", nullable = false)
-    private String userPassword;
+    private String password;
 
     @Column(name = "TELEPHONE", nullable = false, length = 18)
     private String telephone;
@@ -63,4 +67,57 @@ public class User {
 
     @OneToMany(mappedBy = "userAction", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<LogUser> logEntriesAsAction;
+
+    public User (String name,String email, String cpf, String password, String telephone, UserRole role) {
+        this.setName(name);
+        this.setEmail(email);
+        this.setCpf(cpf);
+        this.setPassword(password);
+        this.setTelephone(telephone);
+        this.setUserRole(role);
+    }
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        if (this.getUserRole() == UserRole.ADMIN) {
+            return List.of(new SimpleGrantedAuthority("ROLE_ADMIN"),
+                    new SimpleGrantedAuthority("ROLE_EMPLOYEE"),
+                    new SimpleGrantedAuthority("ROLE_USER"));
+        } else if (this.getUserRole() == UserRole.EMPLOYEE) {
+            return List.of(new SimpleGrantedAuthority("ROLE_EMPLOYEE"),
+                    new SimpleGrantedAuthority("ROLE_USER"));
+        } else {
+            return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        }
+    }
+
+    @Override
+    public String getPassword() {
+        return getPassword();
+    }
+
+    @Override
+    public String getUsername() {
+        return this.getEmail();
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return userStatus != UserStatus.DEACTIVATED;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return userStatus != UserStatus.DEACTIVATED;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return userStatus != UserStatus.DEACTIVATED;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return userStatus != UserStatus.DEACTIVATED;
+    }
 }

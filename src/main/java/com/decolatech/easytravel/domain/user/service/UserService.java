@@ -9,7 +9,6 @@ import com.decolatech.easytravel.domain.user.exception.EmailAlreadyExistsExcepti
 import com.decolatech.easytravel.domain.user.exception.PassportAlreadyExistsException;
 import com.decolatech.easytravel.domain.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,9 +20,6 @@ public class UserService {
 
     @Autowired
     private UserRepository userRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
 
     public List<UserDTO> getAllUsers() {
         return userRepository.findAll().stream()
@@ -47,10 +43,8 @@ public class UserService {
             throw new PassportAlreadyExistsException(userDTO.getPassport());
         }
 
-        //Alterar depois pelo Bcrypt
-
         User user = convertToEntity(userDTO);
-        user.setUserPassword(passwordEncoder.encode(userDTO.getUserPassword()));
+        user.setPassword(userDTO.getPassword());
 
         User savedUser = userRepository.save(user);
         return convertToDTO(savedUser);
@@ -62,27 +56,27 @@ public class UserService {
 
         boolean updated = false;
 
-        if (!existingUser.getUsername().equals(userDTO.getUsername())) updated = true;
+        if (!existingUser.getName().equals(userDTO.getName())) updated = true;
         if (!existingUser.getEmail().equals(userDTO.getEmail())) updated = true;
         if (!existingUser.getTelephone().equals(userDTO.getTelephone())) updated = true;
         if (!existingUser.getUserStatus().equals(userDTO.getUserStatus())) updated = true;
         if (!existingUser.getUserRole().equals(userDTO.getUserRole())) updated = true;
-        if (userDTO.getUserPassword() != null && !userDTO.getUserPassword().isEmpty()) {
-            if (!passwordEncoder.matches(userDTO.getUserPassword(), existingUser.getUserPassword())) updated = true;
+        if (userDTO.getPassword() != null && !userDTO.getPassword().isEmpty()) {
+            if (!userDTO.getPassword().equals(existingUser.getPassword())) updated = true;
         }
 
         if (!updated) {
             throw new IllegalArgumentException("Nenhuma alteração foi detectada nos dados do usuário");
         }
 
-        existingUser.setUsername(userDTO.getUsername());
+        existingUser.setName(userDTO.getName());
         existingUser.setEmail(userDTO.getEmail());
         existingUser.setTelephone(userDTO.getTelephone());
         existingUser.setUserStatus(userDTO.getUserStatus());
         existingUser.setUserRole(userDTO.getUserRole());
 
-        if (userDTO.getUserPassword() != null && !userDTO.getUserPassword().isEmpty()) {
-            existingUser.setUserPassword(passwordEncoder.encode(userDTO.getUserPassword()));
+        if (userDTO.getPassword() != null && !userDTO.getPassword().isEmpty()) {
+            existingUser.setPassword(userDTO.getPassword());
         }
 
         User savedUser = userRepository.save(existingUser);
@@ -120,7 +114,7 @@ public class UserService {
     private UserDTO convertToDTO(User user) {
         UserDTO dto = new UserDTO();
         dto.setId(user.getId());
-        dto.setUsername(user.getUsername());
+        dto.setName(user.getName());
         dto.setEmail(user.getEmail());
         dto.setCpf(user.getCpf());
         dto.setPassport(user.getPassport());
@@ -133,11 +127,11 @@ public class UserService {
     private User convertToEntity(UserDTO dto) {
         User user = new User();
         user.setId(dto.getId());
-        user.setUsername(dto.getUsername());
+        user.setName(dto.getName());
         user.setEmail(dto.getEmail());
         user.setCpf(dto.getCpf());
         user.setPassport(dto.getPassport());
-        user.setUserPassword(dto.getUserPassword());
+        user.setPassword(dto.getPassword());
         user.setTelephone(dto.getTelephone());
         user.setUserStatus(dto.getUserStatus() != null ? dto.getUserStatus() : UserStatus.ACTIVATED);
         user.setUserRole(dto.getUserRole());

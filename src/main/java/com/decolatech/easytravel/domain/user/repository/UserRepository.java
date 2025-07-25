@@ -6,6 +6,7 @@ import com.decolatech.easytravel.domain.user.enums.UserStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -29,8 +30,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     // Buscar por role
     List<User> findByUserRole(UserRole userRole);
 
-    // Buscar por username
-    Optional<User> findByUsername(String username);
+    // Buscar por name
+    Optional<User> findByName(String name);
 
     // Buscar usuários por role e status
     @Query("SELECT u FROM User u WHERE u.userRole = :role AND u.userStatus = :status")
@@ -44,4 +45,7 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     // Verificar se passport já existe
     boolean existsByPassport(String passport);
+
+    @Query("SELECT u FROM User u WHERE u.email = :email")
+    UserDetails findByLoginEmail(@Param("email") String email);
 }

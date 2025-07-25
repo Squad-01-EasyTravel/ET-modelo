@@ -96,10 +96,10 @@ public class UserController {
     }
 
     @Operation(summary = "Buscar usuários por role")
-    @GetMapping("/role/{role}")
-    public ResponseEntity<?> getUsersByRole(@PathVariable UserRole role) {
+    @GetMapping("/role/{roles}")
+    public ResponseEntity<?> getUsersByRole(@PathVariable UserRole roles) {
         try {
-            List<UserDTO> users = userService.getUsersByRole(role);
+            List<UserDTO> users = userService.getUsersByRole(roles);
             return ResponseEntity.status(HttpStatus.OK).body(users);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -118,10 +118,11 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.OK).body(users);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new Resposta(404, e.getMessage()));
+                    .body(new Resposta(404, e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new Resposta(500, "Erro interno do servidor ao buscar usuários por status" + e.getMessage()));
+                    .body(new Resposta(500, "Erro interno do servidor ao buscar usuários por status" + e.getMessage()));
         }
     }
+
 }

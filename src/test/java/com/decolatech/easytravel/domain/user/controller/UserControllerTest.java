@@ -42,7 +42,7 @@ class UserControllerTest {
     void setUp() {
         sampleUserDTO = new UserDTO();
         sampleUserDTO.setId(1);
-        sampleUserDTO.setUsername("testuser");
+        sampleUserDTO.setName("testuser");
         sampleUserDTO.setEmail("test@example.com");
         sampleUserDTO.setCpf("12345678901");
         sampleUserDTO.setPassport("AB123456");
@@ -63,7 +63,7 @@ class UserControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].username").value("testuser"))
+                .andExpect(jsonPath("$[0].name").value("testuser"))
                 .andExpect(jsonPath("$[0].userRole").value(0)) // USER = 0
                 .andExpect(jsonPath("$[0].userStatus").value(1)); // ACTIVATED = 1
 
@@ -80,7 +80,7 @@ class UserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.username").value("testuser"))
+                .andExpect(jsonPath("$.name").value("testuser"))
                 .andExpect(jsonPath("$.email").value("test@example.com"));
 
         verify(userService, times(1)).getUserById(1);
@@ -103,18 +103,18 @@ class UserControllerTest {
     void testCreateUserSuccess() throws Exception {
         // Teste para criar novo usuário com sucesso
         UserDTO inputDTO = new UserDTO();
-        inputDTO.setUsername("newuser");
+        inputDTO.setName("newuser");
         inputDTO.setEmail("newuser@example.com");
         inputDTO.setCpf("98765432100");
         inputDTO.setPassport("XY987654");
         inputDTO.setTelephone("11888888888");
-        inputDTO.setUserPassword("password123");
+        inputDTO.setPassword("password123");
         inputDTO.setUserRole(UserRole.USER);
         inputDTO.setUserStatus(UserStatus.ACTIVATED);
 
         UserDTO createdDTO = new UserDTO();
         createdDTO.setId(2);
-        createdDTO.setUsername("newuser");
+        createdDTO.setName("newuser");
         createdDTO.setEmail("newuser@example.com");
         createdDTO.setCpf("98765432100");
         createdDTO.setPassport("XY987654");
@@ -131,7 +131,7 @@ class UserControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(2))
-                .andExpect(jsonPath("$.username").value("newuser"))
+                .andExpect(jsonPath("$.name").value("newuser"))
                 .andExpect(jsonPath("$.userRole").value(0));
 
         verify(userService, times(1)).createUser(any(UserDTO.class));
@@ -158,14 +158,14 @@ class UserControllerTest {
     void testUpdateUserSuccess() throws Exception {
         // Teste para atualizar usuário com sucesso
         UserDTO updateDTO = new UserDTO();
-        updateDTO.setUsername("updateduser");
+        updateDTO.setName("updateduser");
         updateDTO.setEmail("updated@example.com");
         updateDTO.setTelephone("11777777777");
         updateDTO.setUserStatus(UserStatus.DEACTIVATED);
 
         UserDTO updatedDTO = new UserDTO();
         updatedDTO.setId(1);
-        updatedDTO.setUsername("updateduser");
+        updatedDTO.setName("updateduser");
         updatedDTO.setEmail("updated@example.com");
         updatedDTO.setCpf("12345678901");
         updatedDTO.setPassport("AB123456");
@@ -182,7 +182,7 @@ class UserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.username").value("updateduser"))
+                .andExpect(jsonPath("$.name").value("updateduser"))
                 .andExpect(jsonPath("$.userStatus").value(0)); // DEACTIVATED = 0
 
         verify(userService, times(1)).updateUser(eq(1), any(UserDTO.class));
@@ -240,6 +240,13 @@ class UserControllerTest {
     }
 
     @Test
+    void testInvalidRole() throws Exception {
+        // Teste para role inválido
+        mockMvc.perform(get("/api/invalid/users"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @WithMockUser(roles = "ADMIN")
     void testServiceException() throws Exception {
         // Teste quando o service lança exceção
@@ -247,16 +254,16 @@ class UserControllerTest {
                 .thenThrow(new RuntimeException("Erro interno"));
 
         UserDTO inputDTO = new UserDTO();
-        inputDTO.setUsername("testuser");
+        inputDTO.setName("testuser");
         inputDTO.setEmail("test@example.com");
         inputDTO.setCpf("12345678901");
         inputDTO.setPassport("AB123456");
         inputDTO.setTelephone("11999999999");
-        inputDTO.setUserPassword("password123");
+        inputDTO.setPassword("password123");
         inputDTO.setUserRole(UserRole.USER);
         inputDTO.setUserStatus(UserStatus.ACTIVATED);
 
-        mockMvc.perform(post("/api/users")
+        mockMvc.perform(post("/api/admin/users")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(inputDTO)))
