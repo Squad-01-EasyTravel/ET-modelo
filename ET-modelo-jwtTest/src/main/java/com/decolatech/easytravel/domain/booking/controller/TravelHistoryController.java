@@ -1,9 +1,11 @@
 package com.decolatech.easytravel.domain.booking.controller;
 
+import com.decolatech.easytravel.config.security.SecurityConfiguration;
 import com.decolatech.easytravel.common.Resposta;
 import com.decolatech.easytravel.domain.booking.dto.TravelHistoryDTO;
 import com.decolatech.easytravel.domain.booking.service.TravelHistoryService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +18,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/travel-histories")
 @Tag(name = "Travel Histories", description = "API para gerenciamento de histórico de viagens")
+@SecurityRequirement(name = SecurityConfiguration.SECURITY)
 public class TravelHistoryController {
 
     @Autowired
@@ -57,20 +60,20 @@ public class TravelHistoryController {
         }
     }
 
-    @Operation(summary = "Atualizar histórico de viagem")
-    @PutMapping("/{id}")
-    public ResponseEntity<?> updateTravelHistory(@PathVariable Integer id, @Valid @RequestBody TravelHistoryDTO travelHistoryDTO) {
-        try {
-            TravelHistoryDTO updatedTravelHistory = travelHistoryService.updateTravelHistory(id, travelHistoryDTO);
-            return ResponseEntity.status(HttpStatus.OK).body(updatedTravelHistory);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new Resposta(400, e.getMessage()));
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new Resposta(404, "Histórico de viagem não encontrado"));
-        }
-    }
+//    @Operation(summary = "Atualizar histórico de viagem")
+//    @PutMapping("/{id}")
+//    public ResponseEntity<?> updateTravelHistory(@PathVariable Integer id, @Valid @RequestBody TravelHistoryDTO travelHistoryDTO) {
+//        try {
+//            TravelHistoryDTO updatedTravelHistory = travelHistoryService.updateTravelHistory(id, travelHistoryDTO);
+//            return ResponseEntity.status(HttpStatus.OK).body(updatedTravelHistory);
+//        } catch (IllegalArgumentException e) {
+//            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+//                .body(new Resposta(400, e.getMessage()));
+//        } catch (RuntimeException e) {
+//            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+//                .body(new Resposta(404, "Histórico de viagem não encontrado"));
+//        }
+//    }
 
     @Operation(summary = "Deletar histórico de viagem")
     @DeleteMapping("/{id}")
@@ -99,5 +102,13 @@ public class TravelHistoryController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new Resposta(500, "Erro interno do servidor ao buscar históricos por pagamento: " + e.getMessage()));
         }
+    }
+
+    @Operation(summary = "Listar históricos de viagem do usuário autenticado")
+    @GetMapping("/my")
+    public ResponseEntity<?> getMyTravelHistories(org.springframework.security.core.Authentication authentication) {
+        com.decolatech.easytravel.domain.user.entity.User user = (com.decolatech.easytravel.domain.user.entity.User) authentication.getPrincipal();
+        List<TravelHistoryDTO> travelHistories = travelHistoryService.getTravelHistoriesByUser(user.getId());
+        return ResponseEntity.ok(travelHistories);
     }
 }

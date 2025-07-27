@@ -1,9 +1,11 @@
 package com.decolatech.easytravel.domain.logs.controller;
 
+import com.decolatech.easytravel.config.security.SecurityConfiguration;
 import com.decolatech.easytravel.common.Resposta;
 import com.decolatech.easytravel.domain.logs.dto.LogUserDTO;
 import com.decolatech.easytravel.domain.logs.service.LogUserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/logs/users")
 @Tag(name = "Log Users", description = "API para gerenciamento de logs de usuários")
+@SecurityRequirement(name = SecurityConfiguration.SECURITY)
 public class LogUserController {
 
     @Autowired

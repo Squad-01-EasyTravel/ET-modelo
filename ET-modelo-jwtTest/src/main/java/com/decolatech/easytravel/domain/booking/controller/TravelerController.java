@@ -1,9 +1,11 @@
 package com.decolatech.easytravel.domain.booking.controller;
 
+import com.decolatech.easytravel.config.security.SecurityConfiguration;
 import com.decolatech.easytravel.common.Resposta;
 import com.decolatech.easytravel.domain.booking.dto.TravelerDTO;
 import com.decolatech.easytravel.domain.booking.service.TravelerService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +18,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/travelers")
 @Tag(name = "Travelers", description = "API para gerenciamento de viajantes")
+@SecurityRequirement(name = SecurityConfiguration.SECURITY)
 public class TravelerController {
 
     @Autowired
@@ -52,23 +55,32 @@ public class TravelerController {
             TravelerDTO createdTraveler = travelerService.createTraveler(travelerDTO);
             return ResponseEntity.status(HttpStatus.CREATED).body(createdTraveler);
         } catch (RuntimeException e) {
+            String msg = e.getMessage();
+            if (msg != null && msg.contains("Já existe um viajante com este tipo e número de documento nesta reserva")) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new com.decolatech.easytravel.common.Resposta(409, msg));
+            }
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new Resposta(400, "Erro ao criar viajante: " + e.getMessage()));
+                .body(new com.decolatech.easytravel.common.Resposta(400, msg));
         }
     }
 
-    @Operation(summary = "Atualizar viajante")
+    @Operation(summary = "Atualizar viajante (apenas se for da reserva do usuário autenticado)")
     @PutMapping("/{id}")
     public ResponseEntity<?> updateTraveler(@PathVariable Integer id, @Valid @RequestBody TravelerDTO travelerDTO) {
         try {
-            TravelerDTO updatedTraveler = travelerService.updateTraveler(id, travelerDTO);
+            String username = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName();
+            TravelerDTO updatedTraveler = travelerService.updateTraveler(id, travelerDTO, username);
             return ResponseEntity.status(HttpStatus.OK).body(updatedTraveler);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new Resposta(400, e.getMessage()));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new Resposta(403, e.getMessage()));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new Resposta(404, "Viajante não encontrado"));
+                .body(new Resposta(404, e.getMessage()));
         }
     }
 
@@ -112,6 +124,22 @@ public class TravelerController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new Resposta(500, "Erro interno do servidor ao buscar viajantes por nome: " + e.getMessage()));
+        }
+    }
+
+    @Operation(summary = "Buscar todos os travelers de uma reserva do usuário autenticado")
+    @GetMapping("/reservation/{reservationId}/my")
+    public ResponseEntity<?> getTravelersByReservationForAuthenticatedUser(@PathVariable Integer reservationId) {
+        try {
+            String username = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName();
+            List<TravelerDTO> travelers = travelerService.getTravelersByReservationAndUser(reservationId, username);
+            return ResponseEntity.status(HttpStatus.OK).body(travelers);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new Resposta(400, e.getMessage()));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new Resposta(403, e.getMessage()));
         }
     }
 }

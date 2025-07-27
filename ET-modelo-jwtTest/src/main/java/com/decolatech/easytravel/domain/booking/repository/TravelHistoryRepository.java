@@ -17,4 +17,8 @@ public interface TravelHistoryRepository extends JpaRepository<TravelHistory, In
     // Buscar históricos por valor do pagamento
     @Query("SELECT th FROM TravelHistory th WHERE th.payment.totPrice BETWEEN :minPrice AND :maxPrice")
     List<TravelHistory> findByPaymentRange(@Param("minPrice") Double minPrice, @Param("maxPrice") Double maxPrice);
+
+    // Buscar históricos de viagem pelo id do usuário
+    @Query("SELECT th FROM TravelHistory th WHERE th.payment.reservation.user.id = :userId")
+    List<TravelHistory> findByUserId(@Param("userId") Integer userId);
 }

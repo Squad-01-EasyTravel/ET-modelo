@@ -28,7 +28,7 @@ public class Review {
     @Column(name = "RATING", nullable = false)
     private Rating rating;
 
-    @Column(name = "COMMENT", length = 40)
+    @Column(name = "COMMENT", length = 200)
     private String comment;
 
     @Column(name = "AVALIATION_DATE", nullable = false)

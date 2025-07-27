@@ -1,7 +1,6 @@
 package com.decolatech.easytravel.domain.booking.entity;
 
 import com.decolatech.easytravel.domain.booking.enums.PaymentMethod;
-import com.decolatech.easytravel.domain.logs.entity.LogPayment;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -42,8 +41,7 @@ public class Payment {
     private Reservation reservation;
 
     // Relacionamentos
-    @OneToMany(mappedBy = "payment", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<LogPayment> logEntries;
+
 
     @OneToMany(mappedBy = "payment", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<TravelHistory> travelHistories;

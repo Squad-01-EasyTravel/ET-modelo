@@ -1,6 +1,7 @@
 package com.decolatech.easytravel.domain.booking.dto;
 
 import com.decolatech.easytravel.domain.booking.enums.DocumentType;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -42,7 +43,8 @@ public class TravelerDTO {
     @Min(value = 18, message = "Idade deve ser no mínimo 18 anos")
     private Integer age;
 
-    @Schema(example = "1001")
-    @NotNull(message = "ID da reserva é obrigatório")
+
+    //@NotNull(message = "ID da reserva é obrigatório")
+
     private Integer reservationId;
 }

@@ -3,7 +3,7 @@ package com.decolatech.easytravel.domain.booking.entity;
 import com.decolatech.easytravel.domain.booking.enums.ReservationStatus;
 import com.decolatech.easytravel.domain.bundle.entity.Bundle;
 import com.decolatech.easytravel.domain.user.entity.User;
-import com.decolatech.easytravel.domain.logs.entity.LogReservation;
+
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -51,6 +51,5 @@ public class Reservation {
     @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Payment> payments;
 
-    @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<LogReservation> logEntries;
+
 }

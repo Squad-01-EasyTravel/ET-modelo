@@ -36,59 +36,83 @@ public class TravelerService {
         if (travelerDTO.getReservationId() == null) {
             throw new RuntimeException("ID da reserva é obrigatório");
         }
-
         Reservation reservation = reservationRepository.findById(travelerDTO.getReservationId())
                 .orElseThrow(() -> new RuntimeException("Reserva não encontrada"));
-
-        if (travelerRepository.existsByDocumentNumber(travelerDTO.getDocumentNumber())) {
-            throw new RuntimeException("Documento já cadastrado");
+        // Verifica se já existe viajante com o mesmo tipo e número de documento na mesma reserva
+        Traveler existing = travelerRepository.findOneByDocumentTypeAndDocumentNumberAndReservationId(
+            travelerDTO.getDocumentType(),
+            travelerDTO.getDocumentNumber(),
+            travelerDTO.getReservationId()
+        ).orElse(null);
+        if (existing != null) {
+            throw new RuntimeException("Já existe um viajante com este tipo e número de documento nesta reserva");
         }
-
         Traveler traveler = convertToEntity(travelerDTO);
         traveler.setReservation(reservation);
-
         Traveler savedTraveler = travelerRepository.save(traveler);
         return convertToDTO(savedTraveler);
     }
 
-    public TravelerDTO updateTraveler(Integer id, TravelerDTO travelerDTO) {
+    public TravelerDTO updateTraveler(Integer id, TravelerDTO travelerDTO, String usernameOrEmail) {
         Traveler existingTraveler = travelerRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Viajante não encontrado"));
-
+        Reservation reservation = existingTraveler.getReservation();
+        if (reservation == null || reservation.getUser() == null ||
+            !(usernameOrEmail.equalsIgnoreCase(reservation.getUser().getEmail()) ||
+              usernameOrEmail.equalsIgnoreCase(reservation.getUser().getName()))) {
+            throw new SecurityException("Acesso negado: você só pode alterar viajantes das suas próprias reservas");
+        }
         boolean updated = false;
-
-        if (travelerDTO.getFullName() != null && !existingTraveler.getFullName().equals(travelerDTO.getFullName())) {
+        if (travelerDTO.getFullName() != null && !travelerDTO.getFullName().equals(existingTraveler.getFullName())) {
             existingTraveler.setFullName(travelerDTO.getFullName());
             updated = true;
         }
-
-        if (travelerDTO.getDocumentNumber() != null && !existingTraveler.getDocumentNumber().equals(travelerDTO.getDocumentNumber())) {
+        if (travelerDTO.getDocumentNumber() != null && !travelerDTO.getDocumentNumber().equals(existingTraveler.getDocumentNumber())) {
+            Traveler other = travelerRepository.findOneByDocumentTypeAndDocumentNumberAndReservationId(
+                travelerDTO.getDocumentType() != null ? travelerDTO.getDocumentType() : existingTraveler.getDocumentType(),
+                travelerDTO.getDocumentNumber(),
+                (travelerDTO.getReservationId() != null) ? travelerDTO.getReservationId() : existingTraveler.getReservation().getId()
+            ).orElse(null);
+            if (other != null && !other.getId().equals(existingTraveler.getId())) {
+                throw new RuntimeException("Já existe um viajante com este tipo e número de documento nesta reserva");
+            }
             existingTraveler.setDocumentNumber(travelerDTO.getDocumentNumber());
+            if (travelerDTO.getDocumentType() != null) {
+                existingTraveler.setDocumentType(travelerDTO.getDocumentType());
+            }
             updated = true;
-        }
-
-        if (travelerDTO.getDocumentType() != null && !existingTraveler.getDocumentType().equals(travelerDTO.getDocumentType())) {
+        } else if (travelerDTO.getDocumentType() != null && !travelerDTO.getDocumentType().equals(existingTraveler.getDocumentType())) {
+            Traveler other = travelerRepository.findOneByDocumentTypeAndDocumentNumberAndReservationId(
+                travelerDTO.getDocumentType(),
+                existingTraveler.getDocumentNumber(),
+                (travelerDTO.getReservationId() != null) ? travelerDTO.getReservationId() : existingTraveler.getReservation().getId()
+            ).orElse(null);
+            if (other != null && !other.getId().equals(existingTraveler.getId())) {
+                throw new RuntimeException("Já existe um viajante com este tipo e número de documento nesta reserva");
+            }
             existingTraveler.setDocumentType(travelerDTO.getDocumentType());
             updated = true;
         }
-
-        if (travelerDTO.getAge() != null && !existingTraveler.getAge().equals(travelerDTO.getAge())) {
+        if (travelerDTO.getAge() != null && !travelerDTO.getAge().equals(existingTraveler.getAge())) {
             existingTraveler.setAge(travelerDTO.getAge());
             updated = true;
         }
-
+        // Só atualiza reservation se vier no JSON e for diferente
         if (travelerDTO.getReservationId() != null &&
-            !existingTraveler.getReservation().getId().equals(travelerDTO.getReservationId())) {
-            Reservation reservation = reservationRepository.findById(travelerDTO.getReservationId())
+            (existingTraveler.getReservation() == null || !existingTraveler.getReservation().getId().equals(travelerDTO.getReservationId()))) {
+            Reservation newReservation = reservationRepository.findById(travelerDTO.getReservationId())
                 .orElseThrow(() -> new RuntimeException("Reserva não encontrada"));
-            existingTraveler.setReservation(reservation);
+            if (newReservation.getUser() == null ||
+                !(usernameOrEmail.equalsIgnoreCase(newReservation.getUser().getEmail()) ||
+                  usernameOrEmail.equalsIgnoreCase(newReservation.getUser().getName()))) {
+                throw new SecurityException("Acesso negado: só pode mover viajante para reserva própria");
+            }
+            existingTraveler.setReservation(newReservation);
             updated = true;
         }
-
         if (!updated) {
             throw new IllegalArgumentException("Nenhuma alteração foi detectada no viajante");
         }
-
         Traveler savedTraveler = travelerRepository.save(existingTraveler);
         return convertToDTO(savedTraveler);
     }
@@ -114,6 +138,23 @@ public class TravelerService {
             throw new IllegalArgumentException("Nome não pode ser nulo ou vazio");
         }
         return travelerRepository.findByFullNameContainingIgnoreCase(name.trim()).stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    public List<TravelerDTO> getTravelersByReservationAndUser(Integer reservationId, String usernameOrEmail) {
+        if (reservationId == null) {
+            throw new IllegalArgumentException("ID da reserva não pode ser nulo");
+        }
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new IllegalArgumentException("Reserva não encontrada"));
+        // Verifica se o usuário autenticado é o dono da reserva (por e-mail ou username)
+        if (reservation.getUser() == null ||
+            !(usernameOrEmail.equalsIgnoreCase(reservation.getUser().getEmail()) ||
+              usernameOrEmail.equalsIgnoreCase(reservation.getUser().getName()))) {
+            throw new SecurityException("Acesso negado: reserva não pertence ao usuário autenticado");
+        }
+        return travelerRepository.findByReservationId(reservationId).stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }

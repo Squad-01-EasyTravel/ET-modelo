@@ -37,4 +37,15 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
     // Contar reviews por rating
     @Query("SELECT COUNT(r) FROM Review r WHERE r.rating = :rating")
     Long countReviewsByRating(@Param("rating") Rating rating);
+
+    // Buscar avaliações pelo id do usuário
+    @Query("SELECT r FROM Review r WHERE r.travelHistory.payment.reservation.user.id = :userId")
+    List<Review> findByUserId(@Param("userId") Integer userId);
+
+    // Buscar review por id do histórico de viagem
+    List<Review> findByTravelHistoryId(Integer travelHistoryId);
+
+    // Buscar review por id e id do usuário (para update seguro)
+    @Query("SELECT r FROM Review r WHERE r.id = :reviewId AND r.travelHistory.payment.reservation.user.id = :userId")
+    Review findByIdAndUserId(@Param("reviewId") Integer reviewId, @Param("userId") Integer userId);
 }

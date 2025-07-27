@@ -39,6 +39,13 @@ public class PaymentService {
         Reservation reservation = reservationRepository.findById(paymentDTO.getReservationId())
                 .orElseThrow(() -> new RuntimeException("Reserva não encontrada"));
 
+        // Verifica se já existe pagamento para esta reserva
+        List<Payment> pagamentos = paymentRepository.findByReservationId(paymentDTO.getReservationId());
+        if (!pagamentos.isEmpty()) {
+            throw new com.decolatech.easytravel.domain.booking.exception.ReservationAlreadyPaidException(
+                "Esta reserva já foi paga e não pode ser paga novamente.");
+        }
+
         Payment payment = convertToEntity(paymentDTO);
         payment.setReservation(reservation);
         payment.setPaymentDate(LocalDateTime.now());

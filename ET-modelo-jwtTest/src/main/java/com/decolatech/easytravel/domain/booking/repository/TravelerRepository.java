@@ -35,7 +35,20 @@ public interface TravelerRepository extends JpaRepository<Traveler, Integer> {
     // Verificar se documento já existe
     boolean existsByDocumentNumber(String documentNumber);
 
+    // Verificar se já existe viajante com o mesmo tipo e número de documento
+    boolean existsByDocumentTypeAndDocumentNumber(com.decolatech.easytravel.domain.booking.enums.DocumentType documentType, String documentNumber);
+
     // Contar viajantes por reserva
     @Query("SELECT COUNT(t) FROM Traveler t WHERE t.reservation.id = :reservationId")
     Long countTravelersByReservation(@Param("reservationId") Integer reservationId);
+
+    // Buscar viajante por tipo e número de documento (retorna Optional)
+    Optional<Traveler> findOneByDocumentTypeAndDocumentNumber(com.decolatech.easytravel.domain.booking.enums.DocumentType documentType, String documentNumber);
+
+    // Buscar viajante por tipo, número de documento e reserva (único na reserva)
+    Optional<Traveler> findOneByDocumentTypeAndDocumentNumberAndReservationId(
+        com.decolatech.easytravel.domain.booking.enums.DocumentType documentType,
+        String documentNumber,
+        Integer reservationId
+    );
 }

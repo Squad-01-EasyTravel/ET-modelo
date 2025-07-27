@@ -28,18 +28,18 @@ public class ReviewDTO {
     private Rating rating;
 
     @Schema(example = "Ótima experiência!")
-    @Size(max = 40, message = "Comentário deve ter no máximo 40 caracteres")
+    @Size(max = 200, message = "Comentário deve ter no máximo 200 caracteres")
     private String comment;
 
     @Schema(example = "2023-07-23T10:15:30")
     @NotNull(message = "Data da avaliação é obrigatória")
     private LocalDateTime avaliationDate;
 
-    @Schema(example = "6001")
-    @NotNull(message = "ID do histórico de viagem é obrigatório")
+
+    //@NotNull(message = "ID do histórico de viagem é obrigatório")
     private Integer travelHistoryId;
 
-    @Schema(example = "4001")
-    @NotNull(message = "ID do pacote é obrigatório")
+
+    //@NotNull(message = "ID do pacote é obrigatório")
     private Integer bundleId;
 }

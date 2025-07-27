@@ -85,6 +85,12 @@ public class TravelHistoryService {
                 .collect(Collectors.toList());
     }
 
+    public List<TravelHistoryDTO> getTravelHistoriesByUser(Integer userId) {
+        return travelHistoryRepository.findByUserId(userId).stream()
+                .map(this::convertToDTO)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
     private TravelHistoryDTO convertToDTO(TravelHistory travelHistory) {
         TravelHistoryDTO dto = new TravelHistoryDTO();
         dto.setId(travelHistory.getId());

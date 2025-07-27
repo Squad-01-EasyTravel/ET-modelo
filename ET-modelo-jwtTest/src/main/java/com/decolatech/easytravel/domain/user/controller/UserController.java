@@ -1,11 +1,13 @@
 package com.decolatech.easytravel.domain.user.controller;
 
 import com.decolatech.easytravel.common.Resposta;
+import com.decolatech.easytravel.config.security.SecurityConfiguration;
 import com.decolatech.easytravel.domain.user.dto.UserDTO;
 import com.decolatech.easytravel.domain.user.enums.UserRole;
 import com.decolatech.easytravel.domain.user.enums.UserStatus;
 import com.decolatech.easytravel.domain.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +20,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/users")
 @Tag(name = "Users", description = "API para gerenciamento de usuários")
+@SecurityRequirement(name = SecurityConfiguration.SECURITY)
 public class UserController {
 
     @Autowired

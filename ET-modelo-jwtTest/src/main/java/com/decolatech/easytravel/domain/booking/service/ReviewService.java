@@ -40,6 +40,12 @@ public class ReviewService {
     }
 
     public ReviewDTO createReview(ReviewDTO reviewDTO) {
+        // Verifica se já existe review para o mesmo histórico de viagem
+        if (reviewDTO.getTravelHistoryId() != null &&
+            !reviewRepository.findByTravelHistoryId(reviewDTO.getTravelHistoryId()).isEmpty()) {
+            throw new com.decolatech.easytravel.domain.booking.exception.OneReviewPerTravelHistoryException(
+                "Já existe um comentário para este histórico de viagem.");
+        }
         Review review = convertToEntity(reviewDTO);
         review.setAvaliationDate(LocalDateTime.now());
 
@@ -87,6 +93,45 @@ public class ReviewService {
         return convertToDTO(savedReview);
     }
 
+    public ReviewDTO updateReviewByUser(Integer id, Integer userId, ReviewDTO reviewDTO) {
+        // Busca o review apenas se for do usuário autenticado
+        Review existingReview = reviewRepository.findByIdAndUserId(id, userId);
+        if (existingReview == null) {
+            throw new IllegalArgumentException("Você só pode atualizar suas próprias avaliações.");
+        }
+        boolean updated = false;
+        // Atualiza apenas se o campo vier preenchido no JSON
+        if (reviewDTO.getRating() != null && !reviewDTO.getRating().equals(existingReview.getRating())) {
+            existingReview.setRating(reviewDTO.getRating());
+            updated = true;
+        }
+        if (reviewDTO.getComment() != null && !reviewDTO.getComment().equals(existingReview.getComment())) {
+            existingReview.setComment(reviewDTO.getComment());
+            updated = true;
+        }
+        // Só atualiza travelHistory se vier no JSON e for diferente
+        if (reviewDTO.getTravelHistoryId() != null &&
+            (existingReview.getTravelHistory() == null || !existingReview.getTravelHistory().getId().equals(reviewDTO.getTravelHistoryId()))) {
+            TravelHistory travelHistory = travelHistoryRepository.findById(reviewDTO.getTravelHistoryId())
+                .orElseThrow(() -> new RuntimeException("Histórico de viagem não encontrado"));
+            existingReview.setTravelHistory(travelHistory);
+            updated = true;
+        }
+        // Só atualiza bundle se vier no JSON e for diferente
+        if (reviewDTO.getBundleId() != null &&
+            (existingReview.getBundle() == null || !existingReview.getBundle().getId().equals(reviewDTO.getBundleId()))) {
+            Bundle bundle = bundleRepository.findById(reviewDTO.getBundleId())
+                .orElseThrow(() -> new RuntimeException("Pacote não encontrado"));
+            existingReview.setBundle(bundle);
+            updated = true;
+        }
+        if (!updated) {
+            throw new IllegalArgumentException("Nenhuma alteração foi detectada na avaliação");
+        }
+        Review savedReview = reviewRepository.save(existingReview);
+        return convertToDTO(savedReview);
+    }
+
     public void deleteReview(Integer id) {
         if (!reviewRepository.existsById(id)) {
             throw new RuntimeException("Avaliação não encontrada");
@@ -121,6 +166,12 @@ public class ReviewService {
     public Double getAverageRating() {
         Double average = reviewRepository.getAverageRating();
         return average != null ? average : 0.0;
+    }
+
+    public List<ReviewDTO> getReviewsByUser(Integer userId) {
+        return reviewRepository.findByUserId(userId).stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
     }
 
     private ReviewDTO convertToDTO(Review review) {

@@ -1,10 +1,12 @@
 package com.decolatech.easytravel.domain.booking.controller;
 
+import com.decolatech.easytravel.config.security.SecurityConfiguration;
 import com.decolatech.easytravel.common.Resposta;
 import com.decolatech.easytravel.domain.booking.dto.ReviewDTO;
 import com.decolatech.easytravel.domain.booking.service.ReviewService;
 import com.decolatech.easytravel.domain.booking.enums.Rating;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/reviews")
 @Tag(name = "Reviews", description = "API para gerenciamento de avaliações")
+@SecurityRequirement(name = SecurityConfiguration.SECURITY)
 public class ReviewController {
 
     @Autowired
@@ -52,26 +55,16 @@ public class ReviewController {
         try {
             ReviewDTO createdReview = reviewService.createReview(reviewDTO);
             return ResponseEntity.status(HttpStatus.CREATED).body(createdReview);
+        } catch (com.decolatech.easytravel.domain.booking.exception.OneReviewPerTravelHistoryException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new Resposta(409, e.getMessage()));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new Resposta(400, "Erro ao criar avaliação: " + e.getMessage()));
         }
     }
 
-    @Operation(summary = "Atualizar avaliação")
-    @PutMapping("/{id}")
-    public ResponseEntity<?> updateReview(@PathVariable Integer id, @Valid @RequestBody ReviewDTO reviewDTO) {
-        try {
-            ReviewDTO updatedReview = reviewService.updateReview(id, reviewDTO);
-            return ResponseEntity.status(HttpStatus.OK).body(updatedReview);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new Resposta(400, e.getMessage()));
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new Resposta(404, "Avaliação não encontrada"));
-        }
-    }
+
 
     @Operation(summary = "Deletar avaliação")
     @DeleteMapping("/{id}")
@@ -137,6 +130,31 @@ public class ReviewController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new Resposta(500, "Erro interno do servidor ao calcular média das avaliações: " + e.getMessage()));
+        }
+    }
+
+    @Operation(summary = "Listar avaliações do usuário autenticado")
+    @GetMapping("/my")
+    public ResponseEntity<?> getMyReviews(org.springframework.security.core.Authentication authentication) {
+        com.decolatech.easytravel.domain.user.entity.User user = (com.decolatech.easytravel.domain.user.entity.User) authentication.getPrincipal();
+        java.util.List<ReviewDTO> reviews = reviewService.getReviewsByUser(user.getId());
+        return ResponseEntity.ok(reviews);
+    }
+
+    @Operation(summary = "Atualizar avaliação do usuário autenticado")
+    @PutMapping("/my/{id}")
+    public ResponseEntity<?> updateMyReview(@PathVariable Integer id, @Valid @RequestBody ReviewDTO reviewDTO, org.springframework.security.core.Authentication authentication) {
+        try {
+            com.decolatech.easytravel.domain.user.entity.User user = (com.decolatech.easytravel.domain.user.entity.User) authentication.getPrincipal();
+            // Chama o service que garante que só o dono pode atualizar
+            ReviewDTO updatedReview = reviewService.updateReviewByUser(id, user.getId(), reviewDTO);
+            return ResponseEntity.ok(updatedReview);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new com.decolatech.easytravel.common.Resposta(400, e.getMessage()));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new com.decolatech.easytravel.common.Resposta(404, "Avaliação não encontrada"));
         }
     }
 }

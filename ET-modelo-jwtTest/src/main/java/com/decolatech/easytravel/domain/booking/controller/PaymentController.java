@@ -1,10 +1,12 @@
 package com.decolatech.easytravel.domain.booking.controller;
 
+import com.decolatech.easytravel.config.security.SecurityConfiguration;
 import com.decolatech.easytravel.common.Resposta;
 import com.decolatech.easytravel.domain.booking.dto.PaymentDTO;
 import com.decolatech.easytravel.domain.booking.service.PaymentService;
 import com.decolatech.easytravel.domain.booking.enums.PaymentMethod;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +20,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/payments")
 @Tag(name = "Payments", description = "API para gerenciamento de pagamentos")
+@SecurityRequirement(name = SecurityConfiguration.SECURITY)
 public class PaymentController {
 
     @Autowired
@@ -50,12 +53,15 @@ public class PaymentController {
         }
     }
 
-    @Operation(summary = "Criar novo pagamento")
+    @Operation(summary = "Confirmar novo pagamento")
     @PostMapping
     public ResponseEntity<?> createPayment(@Valid @RequestBody PaymentDTO paymentDTO) {
         try {
             PaymentDTO createdPayment = paymentService.createPayment(paymentDTO);
             return ResponseEntity.status(HttpStatus.CREATED).body(createdPayment);
+        } catch (com.decolatech.easytravel.domain.booking.exception.ReservationAlreadyPaidException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new Resposta(409, e.getMessage()));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new Resposta(400, "Erro ao criar pagamento: " + e.getMessage()));

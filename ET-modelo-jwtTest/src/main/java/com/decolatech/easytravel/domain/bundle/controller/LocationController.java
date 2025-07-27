@@ -1,9 +1,11 @@
 package com.decolatech.easytravel.domain.bundle.controller;
 
+import com.decolatech.easytravel.config.security.SecurityConfiguration;
 import com.decolatech.easytravel.common.Resposta;
 import com.decolatech.easytravel.domain.bundle.dto.LocationDTO;
 import com.decolatech.easytravel.domain.bundle.service.LocationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +18,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/locations")
 @Tag(name = "Locations", description = "API para gerenciamento de localizações")
+@SecurityRequirement(name = SecurityConfiguration.SECURITY)
 public class LocationController {
 
     @Autowired

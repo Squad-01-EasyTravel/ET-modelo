@@ -1,10 +1,12 @@
 package com.decolatech.easytravel.domain.bundle.controller;
 
+import com.decolatech.easytravel.config.security.SecurityConfiguration;
 import com.decolatech.easytravel.common.Resposta;
 import com.decolatech.easytravel.domain.bundle.dto.MediaDTO;
 import com.decolatech.easytravel.domain.bundle.service.MediaService;
 import com.decolatech.easytravel.domain.bundle.enums.MediaType;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/medias")
 @Tag(name = "Medias", description = "API para gerenciamento de mídias")
+@SecurityRequirement(name = SecurityConfiguration.SECURITY)
 public class MediaController {
 
     @Autowired

@@ -16,13 +16,13 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Integer> {
 
     // Buscar por email
-    Optional<User> findByEmail(String email);
+    User findByEmail(String email);
 
     // Buscar por CPF
-    Optional<User> findByCpf(String cpf);
+    User findByCpf(String cpf);
 
     // Buscar por passport
-    Optional<User> findByPassport(String passport);
+    User findByPassport(String passport);
 
     // Buscar por status
     List<User> findByUserStatus(UserStatus userStatus);
@@ -31,7 +31,7 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     List<User> findByUserRole(UserRole userRole);
 
     // Buscar por name
-    Optional<User> findByName(String name);
+    User findByName(String name);
 
     // Buscar usuários por role e status
     @Query("SELECT u FROM User u WHERE u.userRole = :role AND u.userStatus = :status")
@@ -48,4 +48,6 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     @Query("SELECT u FROM User u WHERE u.email = :email")
     UserDetails findByLoginEmail(@Param("email") String email);
+
+    UserDetails loadResertPasswordByEmail(String email);
 }

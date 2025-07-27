@@ -1,9 +1,10 @@
 package com.decolatech.easytravel.config.security;
 
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -16,9 +17,14 @@ import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import static org.springframework.http.HttpMethod.*;
+
 @Configuration
 @EnableWebSecurity
+@SecurityScheme(name = SecurityConfiguration.SECURITY, type = SecuritySchemeType.HTTP, bearerFormat = "JWT", scheme = "bearer")
 public class SecurityConfiguration {
+
+    public static final String SECURITY = "Bearer token";
 
     @Autowired
     SecurityFilter securityFilter;
@@ -37,11 +43,34 @@ public class SecurityConfiguration {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/api-docs", "/api-docs/**", "/swagger-resources/**", "/webjars/**").permitAll()
                         .requestMatchers("/auth/login").permitAll()
-                        .requestMatchers("/auth/register").permitAll()
-                        .requestMatchers( "/api/users").hasRole("ADMIN")
-                        .requestMatchers("/api/employee/**").hasRole("EMPLOYEE")
-                        .requestMatchers("/api/user/**").hasRole("USER")
+                        .requestMatchers("/auth/register/client").permitAll()
+                        .requestMatchers("/auth/register/admin").hasRole("ADMIN")
+
+
+                        .requestMatchers(DELETE, "/api/reservations").hasRole("ADMIN")
+                        // Rotas específicas para USER
+                        .requestMatchers(POST, "/api/reservations").hasRole("USER")
+                        .requestMatchers(GET, "/api/reservations/my").hasRole("USER")
+                        .requestMatchers(POST, "/api/payments").hasRole("USER")
+                        .requestMatchers(POST, "/api/travel-histories").hasRole("USER")
+                        .requestMatchers(GET, "/api/travel-histories").hasRole("USER")
+                        .requestMatchers(POST, "/api/reviews").hasRole("USER")
+                        .requestMatchers(GET, "/api/reviews").hasRole("USER")
+                        .requestMatchers(PUT, "/api/reviews/my/{id}").hasRole("USER")
+                        .requestMatchers(PATCH, "/api/reservations/{id}/confirm/my").hasRole("USER")
+                        .requestMatchers(PATCH, "/api/reservations/{id}/cancel/my").hasRole("USER")
+                        .requestMatchers(POST, "/api/travelers").hasRole("USER")
+                        .requestMatchers(GET, "/api/travelers/reservation/{reservationId}/my").hasRole("USER")
+                        .requestMatchers("/api/users").hasRole("ADMIN")
+                        // Rotas específicas para ADMIN
+                        .requestMatchers("/api/travelers/**").hasRole("ADMIN")
+                        .requestMatchers("/api/reviews/**").hasRole("ADMIN")
+                        .requestMatchers("/api/reservations/**").hasRole("ADMIN")
+                        .requestMatchers("/api/payments/**").hasRole("ADMIN")
+                        .requestMatchers("/api/travel-histories/**").hasRole("ADMIN")
+                        .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

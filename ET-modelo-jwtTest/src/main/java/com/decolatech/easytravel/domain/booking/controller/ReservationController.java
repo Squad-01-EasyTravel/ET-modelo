@@ -1,10 +1,12 @@
 package com.decolatech.easytravel.domain.booking.controller;
 
+import com.decolatech.easytravel.config.security.SecurityConfiguration;
 import com.decolatech.easytravel.common.Resposta;
 import com.decolatech.easytravel.domain.booking.dto.ReservationDTO;
 import com.decolatech.easytravel.domain.booking.service.ReservationService;
 import com.decolatech.easytravel.domain.booking.enums.ReservationStatus;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/reservations")
 @Tag(name = "Reservations", description = "API para gerenciamento de reservas")
+@SecurityRequirement(name = SecurityConfiguration.SECURITY)
 public class ReservationController {
 
     @Autowired
@@ -92,20 +95,20 @@ public class ReservationController {
         }
     }
 
-    @Operation(summary = "Buscar reservas por usuário")
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<?> getReservationsByUser(@PathVariable Integer userId) {
-        try {
-            List<ReservationDTO> reservations = reservationService.getReservationsByUser(userId);
-            return ResponseEntity.status(HttpStatus.OK).body(reservations);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new Resposta(404, e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new Resposta(500, "Erro interno do servidor ao buscar reservas por usuário: " + e.getMessage()));
-        }
-    }
+//    @Operation(summary = "Buscar reservas por usuário")
+//    @GetMapping("/user/{userId}")
+//    public ResponseEntity<?> getReservationsByUser(@PathVariable Integer userId) {
+//        try {
+//            List<ReservationDTO> reservations = reservationService.getReservationsByUser(userId);
+//            return ResponseEntity.status(HttpStatus.OK).body(reservations);
+//        } catch (IllegalArgumentException e) {
+//            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+//                .body(new Resposta(404, e.getMessage()));
+//        } catch (Exception e) {
+//            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+//                .body(new Resposta(500, "Erro interno do servidor ao buscar reservas por usuário: " + e.getMessage()));
+//        }
+//    }
 
     @Operation(summary = "Buscar reservas por status")
     @GetMapping("/status/{status}")
@@ -122,9 +125,40 @@ public class ReservationController {
         }
     }
 
-    @Operation(summary = "Confirmar reserva")
-    @PatchMapping("/{id}/confirm")
-    public ResponseEntity<?> confirmReservation(@PathVariable Integer id) {
+//    @Operation(summary = "Confirmar reserva")
+//    @PatchMapping("/{id}/confirm")
+//    public ResponseEntity<?> confirmReservation(@PathVariable Integer id) {
+//        try {
+//            ReservationDTO confirmedReservation = reservationService.confirmReservation(id);
+//            return ResponseEntity.status(HttpStatus.OK).body(confirmedReservation);
+//        } catch (RuntimeException e) {
+//            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+//                .body(new Resposta(404, "Reserva não encontrada"));
+//        } catch (Exception e) {
+//            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+//                .body(new Resposta(500, "Erro interno do servidor ao confirmar reserva: " + e.getMessage()));
+//        }
+//    }
+
+    @Operation(summary = "Cancelar reserva")
+    @PatchMapping("/{id}/cancel")
+    public ResponseEntity<?> cancelReservation(@PathVariable Integer id) {
+        try {
+            ReservationDTO cancelledReservation = reservationService.cancelReservation(id);
+            return ResponseEntity.ok(cancelledReservation);
+        } catch (RuntimeException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @Operation(summary = "Confirmar reserva (apenas do usuário autenticado)")
+    @PatchMapping("/{id}/confirm/my")
+    public ResponseEntity<?> confirmMyReservation(@PathVariable Integer id, org.springframework.security.core.Authentication authentication) {
+        com.decolatech.easytravel.domain.user.entity.User user = (com.decolatech.easytravel.domain.user.entity.User) authentication.getPrincipal();
+        ReservationDTO reservation = reservationService.getReservationById(id);
+        if (!reservation.getUserId().equals(user.getId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new Resposta(403, "Você só pode confirmar suas próprias reservas."));
+        }
         try {
             ReservationDTO confirmedReservation = reservationService.confirmReservation(id);
             return ResponseEntity.status(HttpStatus.OK).body(confirmedReservation);
@@ -137,14 +171,27 @@ public class ReservationController {
         }
     }
 
-    @Operation(summary = "Cancelar reserva")
-    @PatchMapping("/{id}/cancel")
-    public ResponseEntity<?> cancelReservation(@PathVariable Integer id) {
+    @Operation(summary = "Cancelar reserva (apenas do usuário autenticado)")
+    @PatchMapping("/{id}/cancel/my")
+    public ResponseEntity<?> cancelMyReservation(@PathVariable Integer id, org.springframework.security.core.Authentication authentication) {
+        com.decolatech.easytravel.domain.user.entity.User user = (com.decolatech.easytravel.domain.user.entity.User) authentication.getPrincipal();
+        ReservationDTO reservation = reservationService.getReservationById(id);
+        if (!reservation.getUserId().equals(user.getId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new Resposta(403, "Você só pode cancelar suas próprias reservas."));
+        }
         try {
             ReservationDTO cancelledReservation = reservationService.cancelReservation(id);
             return ResponseEntity.ok(cancelledReservation);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    @Operation(summary = "Listar reservas do usuário autenticado")
+    @GetMapping("/my")
+    public ResponseEntity<?> getMyReservations(org.springframework.security.core.Authentication authentication) {
+        com.decolatech.easytravel.domain.user.entity.User user = (com.decolatech.easytravel.domain.user.entity.User) authentication.getPrincipal();
+        List<ReservationDTO> reservations = reservationService.getReservationsByUser(user.getId());
+        return ResponseEntity.ok(reservations);
     }
 }
