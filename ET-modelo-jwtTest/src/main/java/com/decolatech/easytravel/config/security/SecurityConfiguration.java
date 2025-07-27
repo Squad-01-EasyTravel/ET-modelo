@@ -55,6 +55,7 @@ public class SecurityConfiguration {
                         .requestMatchers(GET, "/api/reservations/my").hasRole("USER")
                         .requestMatchers(POST, "/api/payments").hasRole("USER")
                         .requestMatchers(POST, "/api/travel-histories").hasRole("USER")
+                        .requestMatchers(GET, "/api/travel-histories/my").hasRole("USER")
                         .requestMatchers(GET, "/api/travel-histories").hasRole("USER")
                         .requestMatchers(POST, "/api/reviews").hasRole("USER")
                         .requestMatchers(GET, "/api/reviews").hasRole("USER")
@@ -63,6 +64,7 @@ public class SecurityConfiguration {
                         .requestMatchers(PATCH, "/api/reservations/{id}/cancel/my").hasRole("USER")
                         .requestMatchers(POST, "/api/travelers").hasRole("USER")
                         .requestMatchers(GET, "/api/travelers/reservation/{reservationId}/my").hasRole("USER")
+                        .requestMatchers(PUT, "/api/travelers/{id}").hasRole("USER")
                         .requestMatchers("/api/users").hasRole("ADMIN")
                         // Rotas específicas para ADMIN
                         .requestMatchers("/api/travelers/**").hasRole("ADMIN")
