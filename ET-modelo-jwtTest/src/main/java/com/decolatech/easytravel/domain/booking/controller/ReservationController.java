@@ -179,6 +179,9 @@ public class ReservationController {
         if (!reservation.getUserId().equals(user.getId())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new Resposta(403, "Você só pode cancelar suas próprias reservas."));
         }
+        if (reservation.getReservStatus() != ReservationStatus.PENDING) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new Resposta(403, "Só é possível cancelar reservas com status PENDENTE."));
+        }
         try {
             ReservationDTO cancelledReservation = reservationService.cancelReservation(id);
             return ResponseEntity.ok(cancelledReservation);
@@ -192,6 +195,8 @@ public class ReservationController {
     public ResponseEntity<?> getMyReservations(org.springframework.security.core.Authentication authentication) {
         com.decolatech.easytravel.domain.user.entity.User user = (com.decolatech.easytravel.domain.user.entity.User) authentication.getPrincipal();
         List<ReservationDTO> reservations = reservationService.getReservationsByUser(user.getId());
+        // Garante que o status da reserva será mostrado no JSON
+        // (Assumindo que ReservationDTO já possui o campo status e está sendo serializado)
         return ResponseEntity.ok(reservations);
     }
 }

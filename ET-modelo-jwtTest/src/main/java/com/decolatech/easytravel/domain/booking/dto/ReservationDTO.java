@@ -1,7 +1,6 @@
 package com.decolatech.easytravel.domain.booking.dto;
 
 import com.decolatech.easytravel.domain.booking.enums.ReservationStatus;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -23,8 +22,7 @@ public class ReservationDTO {
     @Schema(hidden = true)
     private Integer id;
 
-    @Schema(example = "PENDING")
-    @JsonIgnore
+    @Schema(hidden = true, accessMode = Schema.AccessMode.READ_ONLY)
     private ReservationStatus reservStatus;
 
     @Schema(example = "2023-07-23T10:15:30")

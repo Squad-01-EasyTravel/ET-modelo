@@ -51,7 +51,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/auth/resetPassword").permitAll()
                         .requestMatchers("/").permitAll() // Permitir acesso público à rota raiz (/)
 
-
+                        // Na nossa logica nos não deletamos a reserva que o usuario queira
+                        //  cancelar apos o pagamento apenas cancelamos mudando o status(obrigação do emplyee/admin)
                         .requestMatchers(DELETE, "/api/reservations").hasRole("ADMIN")
                         // Rotas específicas para USER
                         .requestMatchers(POST, "/api/reservations").hasRole("USER")
@@ -69,14 +70,22 @@ public class SecurityConfiguration {
                         .requestMatchers(POST, "/api/travelers").hasRole("USER")
                         .requestMatchers(GET, "/api/travelers/reservation/{reservationId}/my").hasRole("USER")
                         .requestMatchers(PUT, "/api/travelers/{id}").hasRole("USER")
-                        .requestMatchers("/api/users").hasRole("ADMIN")
-                        // Rotas específicas para ADMIN
-                        .requestMatchers("/api/travelers/**").hasRole("ADMIN")
-                        .requestMatchers("/api/reviews/**").hasRole("ADMIN")
-                        .requestMatchers("/api/reservations/**").hasRole("ADMIN")
-                        .requestMatchers("/api/payments/**").hasRole("ADMIN")
-                        .requestMatchers("/api/travel-histories/**").hasRole("ADMIN")
-                        .requestMatchers("/api/users/**").hasRole("ADMIN")
+
+                        // Rotas específicas para Employee e admin
+                        .requestMatchers("/api/users").hasRole("ADMIN").requestMatchers("/api/travelers/**").hasRole("EMPLOYEE")
+                        .requestMatchers("/api/reviews/**").hasRole("EMPLOYEE")
+                        .requestMatchers("/api/reservations/**").hasRole("EMPLOYEE")
+                        .requestMatchers("/api/payments/**").hasRole("EMPLOYEE")
+                        .requestMatchers("/api/travel-histories/**").hasRole("EMPLOYEE")
+                        .requestMatchers("/api/users/**").hasRole("EMPLOYEE")
+                        .requestMatchers("/api/bundles/**").hasRole("EMPLOYEE")
+                        .requestMatchers("/api/locations/**").hasRole("EMPLOYEE")
+                        .requestMatchers("/api/medias/**").hasRole("EMPLOYEE")
+
+                        //ROTAS ESPECIFICAS DO ADMIN
+
+                        .requestMatchers("/api/dashboard/**").hasRole("ADMIN")
+                        .requestMatchers("/api/dashboard/export/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

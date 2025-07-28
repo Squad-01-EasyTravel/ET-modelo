@@ -39,4 +39,20 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
 
     // Verificar se usuário já tem reserva para um bundle
     boolean existsByUserIdAndBundleId(Integer userId, Integer bundleId);
+
+    // Reservas ativas por rank de pacote (JPQL)
+    @Query("SELECT b.bundleRank, COUNT(r) FROM Reservation r JOIN r.bundle b WHERE r.reservStatus = 0 GROUP BY b.bundleRank")
+    List<Object[]> findReservasAtivasPorRank();
+
+    // Reservas canceladas por mês (JPQL)
+    @Query("SELECT FUNCTION('YEAR', r.reservDate), FUNCTION('MONTH', r.reservDate), COUNT(r) FROM Reservation r WHERE r.reservStatus = 1 GROUP BY FUNCTION('YEAR', r.reservDate), FUNCTION('MONTH', r.reservDate) ORDER BY FUNCTION('YEAR', r.reservDate), FUNCTION('MONTH', r.reservDate)")
+    List<Object[]> findReservasCanceladasPorMes();
+
+    // Total de reservas por pacote (JPQL)
+    @Query("SELECT b.id, COUNT(r) FROM Bundle b LEFT JOIN b.reservations r GROUP BY b.id")
+    List<Object[]> findTotalReservasPorPacote();
+
+    // Total de reservas sem pagamentos efetivados (JPQL corrigido)
+    @Query("SELECT COUNT(r) FROM Reservation r WHERE r.id NOT IN (SELECT p.reservation.id FROM Payment p)")
+    Long findReservasSemPagamento();
 }

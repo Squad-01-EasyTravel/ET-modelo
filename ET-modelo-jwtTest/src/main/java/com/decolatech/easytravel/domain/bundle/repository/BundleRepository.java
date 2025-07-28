@@ -41,4 +41,23 @@ public interface BundleRepository extends JpaRepository<Bundle, Integer> {
     // Buscar pacotes ordenados por preço
     List<Bundle> findAllByOrderByInitialPriceAsc();
     List<Bundle> findAllByOrderByInitialPriceDesc();
+
+    // Faturamento por pacote (corrigido para nativeQuery)
+    @Query(value = "SELECT B.ID AS pacoteId, SUM(P.TOT_PRICE) AS faturamento " +
+           "FROM TB_BUNDLES B " +
+           "INNER JOIN TB_RESERVATIONS R ON B.ID = R.ID_BUNDLE " +
+           "INNER JOIN TB_PAYMENTS P ON R.ID = P.ID_RESERVATION " +
+           "GROUP BY B.ID", nativeQuery = true)
+    List<Object[]> findFaturamentoPorPacote();
+
+    // Vendas por cidade de destino (corrigido para nativeQuery)
+    @Query(value = "SELECT L.CITY AS destination, SUM(P.TOT_PRICE) AS totalVendas " +
+           "FROM TB_PAYMENTS P " +
+           "INNER JOIN TB_RESERVATIONS R ON P.ID_RESERVATION = R.ID " +
+           "INNER JOIN TB_BUNDLES B ON R.ID_BUNDLE = B.ID " +
+           "INNER JOIN TB_BUNDLE_LOCATIONS BL ON B.ID = BL.ID_BUNDLE " +
+           "INNER JOIN TB_LOCATIONS L ON BL.ID_DESTINATION = L.ID " +
+           "GROUP BY L.CITY " +
+           "ORDER BY totalVendas DESC", nativeQuery = true)
+    List<Object[]> findVendasPorCidade();
 }
