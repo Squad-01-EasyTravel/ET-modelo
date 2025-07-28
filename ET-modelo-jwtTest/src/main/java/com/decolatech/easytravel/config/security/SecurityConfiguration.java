@@ -49,6 +49,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/auth/register/admin").hasRole("ADMIN")
                         .requestMatchers("/auth/forgotPassword").permitAll()
                         .requestMatchers("/auth/resetPassword").permitAll()
+                        .requestMatchers("/").permitAll() // Permitir acesso público à rota raiz (/)
 
 
                         .requestMatchers(DELETE, "/api/reservations").hasRole("ADMIN")
