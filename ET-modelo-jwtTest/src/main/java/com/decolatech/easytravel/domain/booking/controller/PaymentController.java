@@ -5,6 +5,9 @@ import com.decolatech.easytravel.common.Resposta;
 import com.decolatech.easytravel.domain.booking.dto.PaymentDTO;
 import com.decolatech.easytravel.domain.booking.service.PaymentService;
 import com.decolatech.easytravel.domain.booking.enums.PaymentMethod;
+import com.decolatech.easytravel.common.PaymentReceiptPdfGenerator;
+import com.decolatech.easytravel.domain.booking.entity.Payment;
+import com.decolatech.easytravel.domain.booking.repository.PaymentRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,6 +17,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.servlet.http.HttpServletResponse;
+import com.lowagie.text.DocumentException;
+import java.io.IOException;
+import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -25,6 +34,12 @@ public class PaymentController {
 
     @Autowired
     private PaymentService paymentService;
+
+    @Autowired
+    private PaymentReceiptPdfGenerator paymentReceiptPdfGenerator;
+
+    @Autowired
+    private PaymentRepository paymentRepository;
 
     @Operation(summary = "Listar todos os pagamentos")
     @GetMapping
@@ -141,5 +156,22 @@ public class PaymentController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new Resposta(500, "Erro interno do servidor ao calcular total de pagamentos: " + e.getMessage()));
         }
+    }
+
+    // se necessario passar essa endpoint para o Travel_histories
+    @Operation(summary = "Exportar comprovante de pagamento em PDF")
+    @GetMapping("/{id}/export-to-pdf")
+    public void exportPaymentReceiptToPdf(@PathVariable Integer id, HttpServletResponse response) throws IOException, DocumentException {
+        Payment payment = paymentRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Pagamento não encontrado"));
+        response.setContentType("application/pdf");
+        DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss");
+        String currentDateTime = dateFormat.format(new Date());
+        String headerKey = "Content-Disposition";
+        String headerValue = "attachment; filename=comprovante_pagamento_" + currentDateTime + ".pdf";
+        response.setHeader(headerKey, headerValue);
+        byte[] pdfBytes = paymentReceiptPdfGenerator.generate(payment);
+        response.getOutputStream().write(pdfBytes);
+        response.getOutputStream().flush();
     }
 }

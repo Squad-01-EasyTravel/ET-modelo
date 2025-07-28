@@ -26,4 +26,7 @@ public class TravelHistory {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "FK_TB_PAYMENT", nullable = false)
     private Payment payment;
+
+    @Column(name = "PDF", length = 210)
+    private String pdf;
 }

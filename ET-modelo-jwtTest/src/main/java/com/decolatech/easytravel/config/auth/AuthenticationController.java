@@ -1,5 +1,6 @@
 package com.decolatech.easytravel.config.auth;
 
+import com.decolatech.easytravel.common.EmailService;
 import com.decolatech.easytravel.common.Resposta;
 import com.decolatech.easytravel.config.security.SecurityConfiguration;
 import com.decolatech.easytravel.config.security.TokenService;
@@ -20,6 +21,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
 import java.util.Optional;
 @RestController
 @RequestMapping("/auth")
@@ -35,7 +37,8 @@ public class AuthenticationController {
     @Autowired
     private UserRepository userRepository;
 
-
+    @Autowired
+    private EmailService emailService;
 
     private Resposta resposta;
 
@@ -72,16 +75,16 @@ public class AuthenticationController {
             return ResponseEntity.status(HttpStatus.OK).build();
         } catch (com.decolatech.easytravel.domain.user.exception.EmailAlreadyExistsException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new Resposta(409, e.getMessage()));
+                    .body(new Resposta(409, e.getMessage()));
         } catch (com.decolatech.easytravel.domain.user.exception.CpfAlreadyExistsException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new Resposta(409, e.getMessage()));
+                    .body(new Resposta(409, e.getMessage()));
         } catch (com.decolatech.easytravel.domain.user.exception.PassportAlreadyExistsException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new Resposta(409, e.getMessage()));
+                    .body(new Resposta(409, e.getMessage()));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new Resposta(400, "Erro ao criar usuário: " + e.getMessage()));
+                    .body(new Resposta(400, "Erro ao criar usuário: " + e.getMessage()));
         }
     }
 
@@ -116,21 +119,74 @@ public class AuthenticationController {
             return ResponseEntity.status(HttpStatus.OK).build();
         } catch (com.decolatech.easytravel.domain.user.exception.EmailAlreadyExistsException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new Resposta(409, e.getMessage()));
+                    .body(new Resposta(409, e.getMessage()));
         } catch (com.decolatech.easytravel.domain.user.exception.CpfAlreadyExistsException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new Resposta(409, e.getMessage()));
+                    .body(new Resposta(409, e.getMessage()));
         } catch (com.decolatech.easytravel.domain.user.exception.PassportAlreadyExistsException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new Resposta(409, e.getMessage()));
+                    .body(new Resposta(409, e.getMessage()));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new Resposta(400, "Erro ao criar usuário: " + e.getMessage()));
+                    .body(new Resposta(400, "Erro ao criar usuário: " + e.getMessage()));
         }
     }
 
-
-
-
+    @GetMapping("/loadForgotPassword")
+    public String loadForgotPassword() {
+        return "forgot-password";
     }
 
+    @GetMapping("/loadResetPassword")
+    public String loadResetPassword() {
+        return "reset-password";
+    }
+
+    @PostMapping("/forgotPassword")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> request) {
+        String email = request.get("email");
+        if (email == null || email.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new Resposta(400, "O campo 'email' é obrigatório."));
+        }
+        User user = userRepository.findByEmail(email);
+        if (user != null) {
+            // Gera um token JWT temporário para recuperação de senha
+            String token = tokenService.generateRecoveryToken(user);
+            String resetLink = "https://seusite.com/reset-password?token=" + token;
+            // Envia o e-mail de recuperação de senha
+            String subject = "Recuperação de senha - EasyTravel";
+            String text = "Olá, " + user.getName() + "!\n\n" +
+                    "Recebemos uma solicitação para redefinir sua senha.\n" +
+                    "Clique no link abaixo para criar uma nova senha:\n" +
+                    resetLink + "\n\n" +
+                    "Se você não solicitou a redefinição, ignore este e-mail.";
+            emailService.sendEmail(user.getEmail(), subject, text);
+            return ResponseEntity.ok(new Resposta(200, "E-mail de recuperação enviado com sucesso."));
+        } else {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Resposta(404, "Usuário não encontrado com o e-mail informado."));
+        }
+    }
+
+    @PostMapping("/resetPassword")
+    public ResponseEntity<?> resetPassword(@RequestParam("token") String token, @RequestParam("newPassword") String newPassword) {
+        String email = tokenService.validateRecoveryToken(token);
+        if (email == null || email.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new Resposta(400, "Token inválido ou expirado."));
+        }
+        User user = userRepository.findByEmail(email);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Resposta(404, "Usuário não encontrado."));
+        }
+        user.setPassword(new BCryptPasswordEncoder().encode(newPassword));
+        userRepository.save(user);
+        // Opcional: notificar o usuário por e-mail que a senha foi alterada
+        String subject = "Senha redefinida com sucesso - EasyTravel";
+        String text = "Olá, " + user.getName() + "!\n\nSua senha foi redefinida com sucesso.";
+        emailService.sendEmail(user.getEmail(), subject, text);
+        return ResponseEntity.ok(new Resposta(200, "Senha redefinida com sucesso."));
+    }
+}

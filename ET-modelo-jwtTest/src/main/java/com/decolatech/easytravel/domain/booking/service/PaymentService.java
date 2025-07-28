@@ -1,14 +1,25 @@
 package com.decolatech.easytravel.domain.booking.service;
 
+import com.decolatech.easytravel.common.EmailService;
+import com.decolatech.easytravel.common.PricingService;
+import com.decolatech.easytravel.common.PaymentReceiptPdfGenerator;
 import com.decolatech.easytravel.domain.booking.dto.PaymentDTO;
 import com.decolatech.easytravel.domain.booking.entity.Payment;
 import com.decolatech.easytravel.domain.booking.entity.Reservation;
+import com.decolatech.easytravel.domain.booking.entity.TravelHistory;
 import com.decolatech.easytravel.domain.booking.enums.PaymentMethod;
 import com.decolatech.easytravel.domain.booking.repository.PaymentRepository;
 import com.decolatech.easytravel.domain.booking.repository.ReservationRepository;
+import com.decolatech.easytravel.domain.booking.repository.TravelHistoryRepository;
+import com.decolatech.easytravel.domain.bundle.entity.Bundle;
+import com.decolatech.easytravel.domain.user.entity.User;
+import jakarta.mail.MessagingException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.lowagie.text.DocumentException;
+
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +33,17 @@ public class PaymentService {
 
     @Autowired
     private ReservationRepository reservationRepository;
+
+    @Autowired
+    private PricingService pricingService;
+
+    @Autowired
+    private EmailService emailService;
+    @Autowired
+    private PaymentReceiptPdfGenerator paymentReceiptPdfGenerator;
+
+    @Autowired
+    private TravelHistoryRepository travelHistoryRepository;
 
     public List<PaymentDTO> getAllPayments() {
         return paymentRepository.findAll().stream()
@@ -48,9 +70,45 @@ public class PaymentService {
 
         Payment payment = convertToEntity(paymentDTO);
         payment.setReservation(reservation);
+        // Ignora qualquer valor enviado para totPrice no DTO
+        // Só permite informar installments se for CREDIT, senão zera o campo
+        if (payment.getPaymentMethod() != null && payment.getPaymentMethod().name().equals("CREDIT")) {
+            payment.setInstallments(paymentDTO.getInstallments());
+        } else {
+            payment.setInstallments(null);
+        }
+        // Cálculo automático do valor total com base no initialPrice do Bundle e método de pagamento
+        Bundle bundle = reservation.getBundle();
+        Integer installments = payment.getInstallments();
+        Double calculatedTotal = pricingService.calculateTotalPrice(bundle, payment.getPaymentMethod(), installments).doubleValue();
+        payment.setTotPrice(calculatedTotal);
+
         payment.setPaymentDate(LocalDateTime.now());
 
         Payment savedPayment = paymentRepository.save(payment);
+        // Atualiza o status da reserva para CONFIRMED após o pagamento
+        reservation.setReservStatus(com.decolatech.easytravel.domain.booking.enums.ReservationStatus.CONFIRMED);
+        reservationRepository.save(reservation);
+        // Envia comprovante em PDF por e-mail
+        String pdfFileName = "comprovante_pagamento_" + savedPayment.getId() + ".pdf";
+        try {
+            User user = reservation.getUser();
+            byte[] pdf = paymentReceiptPdfGenerator.generate(savedPayment);
+            String subject = "Comprovante de Pagamento - EasyTravel";
+            String text = "Olá, " + user.getName() + "!\nSegue em anexo o comprovante do seu pagamento (ID: " + savedPayment.getId() + ").";
+            emailService.sendEmailWithAttachment(user.getEmail(), subject, text, pdf, pdfFileName);
+            // Salva TravelHistory apenas se não existir para este pagamento
+            boolean alreadyExists = !travelHistoryRepository.findByPaymentId(savedPayment.getId()).isEmpty();
+            if (!alreadyExists) {
+                TravelHistory travelHistory = new TravelHistory();
+                travelHistory.setPayment(savedPayment);
+                travelHistory.setPdf(pdfFileName);
+                travelHistoryRepository.save(travelHistory);
+            }
+        } catch (DocumentException | IOException | jakarta.mail.MessagingException e) {
+            // Logar erro, mas não impedir o fluxo do pagamento
+            e.printStackTrace();
+        }
         return convertToDTO(savedPayment);
     }
 

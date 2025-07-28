@@ -31,12 +31,15 @@ public class PaymentDTO {
     @NotNull(message = "Método de pagamento é obrigatório")
     private PaymentMethod paymentMethod;
 
-    @Schema(example = "1500.00")
-    @NotNull(message = "Preço total é obrigatório")
-    @Positive(message = "Preço total deve ser positivo")
+    @Schema(hidden = true, accessMode = Schema.AccessMode.READ_ONLY)
     private Double totPrice;
+
+    @Schema(example = "1", description = "Número de parcelas (apenas para pagamento com cartão de crédito)")
+    private Integer installments;
 
     @Schema(example = "1001")
     @NotNull(message = "ID da reserva é obrigatório")
     private Integer reservationId;
+
+
 }

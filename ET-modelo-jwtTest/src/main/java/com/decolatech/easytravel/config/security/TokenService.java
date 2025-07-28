@@ -50,4 +50,31 @@ public class TokenService {
         return LocalDateTime.now().plusHours(2).toInstant(ZoneOffset.of("-03:00"));
     }
 
+    public String generateRecoveryToken(User user) {
+        try {
+            Algorithm algorithm = Algorithm.HMAC256(secret);
+            // Token de recuperação expira em 30 minutos
+            String token = JWT.create()
+                    .withIssuer("recovery-api")
+                    .withSubject(user.getEmail())
+                    .withExpiresAt(LocalDateTime.now().plusMinutes(30).toInstant(ZoneOffset.of("-03:00")))
+                    .sign(algorithm);
+            return token;
+        } catch (JWTCreationException e) {
+            throw new RuntimeException("Erro na geração do token de recuperação: " + e.getMessage(), e);
+        }
+    }
+
+    public String validateRecoveryToken(String token) {
+        try {
+            Algorithm algorithm = Algorithm.HMAC256(secret);
+            return JWT.require(algorithm)
+                    .withIssuer("recovery-api")
+                    .build()
+                    .verify(token)
+                    .getSubject();
+        } catch (JWTVerificationException e) {
+            return null;
+        }
+    }
 }

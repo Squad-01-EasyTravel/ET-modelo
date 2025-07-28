@@ -36,6 +36,9 @@ public class Payment {
     @Column(name = "TOT_PRICE", nullable = false)
     private Double totPrice;
 
+    @Column(name = "INSTALLMENTS")
+    private Integer installments;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ID_RESERVATION", nullable = false)
     private Reservation reservation;

@@ -47,6 +47,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/auth/login").permitAll()
                         .requestMatchers("/auth/register/client").permitAll()
                         .requestMatchers("/auth/register/admin").hasRole("ADMIN")
+                        .requestMatchers("/auth/forgotPassword").permitAll()
+                        .requestMatchers("/auth/resetPassword").permitAll()
 
 
                         .requestMatchers(DELETE, "/api/reservations").hasRole("ADMIN")
@@ -54,6 +56,7 @@ public class SecurityConfiguration {
                         .requestMatchers(POST, "/api/reservations").hasRole("USER")
                         .requestMatchers(GET, "/api/reservations/my").hasRole("USER")
                         .requestMatchers(POST, "/api/payments").hasRole("USER")
+                        .requestMatchers(GET, "/api/payments/*/export-to-pdf").hasRole("USER")
                         .requestMatchers(POST, "/api/travel-histories").hasRole("USER")
                         .requestMatchers(GET, "/api/travel-histories/my").hasRole("USER")
                         .requestMatchers(GET, "/api/travel-histories").hasRole("USER")
