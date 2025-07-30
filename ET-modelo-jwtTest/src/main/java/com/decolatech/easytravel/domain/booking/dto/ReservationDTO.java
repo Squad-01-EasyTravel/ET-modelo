@@ -21,10 +21,10 @@ public class ReservationDTO {
 
     @Schema(hidden = true)
     private Integer id;
-
+    
     @Schema(hidden = true, accessMode = Schema.AccessMode.READ_ONLY)
     private ReservationStatus reservStatus;
-
+    
     @Schema(example = "2023-07-23T10:15:30")
     @NotNull(message = "Data da reserva é obrigatória")
     private LocalDateTime reservDate;
