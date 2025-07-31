@@ -32,4 +32,15 @@ public class EmailService {
         helper.addAttachment(fileName, new ByteArrayResource(attachment));
         mailSender.send(message);
     }
+
+    public void sendHtmlEmail(String to, String subject, String htmlFilePath) throws Exception {
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        helper.setTo(to);
+        helper.setSubject(subject);
+        // Lê o conteúdo do arquivo HTML
+        String htmlContent = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(htmlFilePath)), "UTF-8");
+        helper.setText(htmlContent, true); // true indica que é HTML
+        mailSender.send(message);
+    }
 }
