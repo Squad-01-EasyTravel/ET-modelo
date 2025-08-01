@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Collections;
 
 @Service
 public class TokenService {
@@ -22,10 +23,12 @@ public class TokenService {
     public String generateToken(User user) {
         try {
             Algorithm algorithm = Algorithm.HMAC256(secret);
+            String role = user.getUserRole() != null ? user.getUserRole().toString() : "USER"; // valor padrão se nulo
             String token = JWT.create()
                     .withIssuer("auth-api")
                     .withSubject(user.getEmail())
-                    .withExpiresAt(genExpirationDate())
+                    .withClaim("role", role)
+                    .withExpiresAt(LocalDateTime.now().plusHours(24).toInstant(ZoneOffset.of("-03:00"))) // Expira em 2 horas
                     .sign(algorithm);
             return token;
         } catch (JWTCreationException e) {
@@ -76,5 +79,14 @@ public class TokenService {
         } catch (JWTVerificationException e) {
             return null;
         }
+    }
+
+    // Decodifica o token e retorna o objeto DecodedJWT para acessar claims
+    public com.auth0.jwt.interfaces.DecodedJWT decodeToken(String token) {
+        Algorithm algorithm = Algorithm.HMAC256(secret);
+        return JWT.require(algorithm)
+                .withIssuer("auth-api")
+                .build()
+                .verify(token);
     }
 }

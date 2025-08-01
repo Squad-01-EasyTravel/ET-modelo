@@ -49,6 +49,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/auth/register/admin").hasRole("ADMIN")
                         .requestMatchers("/auth/forgotPassword").permitAll()
                         .requestMatchers("/auth/resetPassword").permitAll()
+                        .requestMatchers("/api/bundle-locations/route").permitAll()
                         .requestMatchers("/").permitAll() // Permitir acesso público à rota raiz (/)
 
                         // Na nossa logica nos não deletamos a reserva que o usuario queira
@@ -71,6 +72,13 @@ public class SecurityConfiguration {
                         .requestMatchers(GET, "/api/travelers/reservation/{reservationId}/my").hasRole("USER")
                         .requestMatchers(PUT, "/api/travelers/{id}").hasRole("USER")
 
+                        // Rotas específicas de bundles para USER
+                        .requestMatchers(GET, "/api/bundles").hasRole("USER") // Listar todos os pacotes
+                        .requestMatchers(GET, "/api/bundles/rank/**").hasRole("USER") // Buscar pacotes por rank
+                        .requestMatchers(GET, "/api/bundles/available").hasRole("USER") // Buscar pacotes disponíveis
+                        .requestMatchers(GET, "/api/bundles/search").hasRole("USER") // Buscar pacotes por título
+                        .requestMatchers(GET, "/api/bundles/price-range").hasRole("USER") // Buscar pacotes por faixa de preço
+
                         // Rotas específicas para Employee e admin
                         .requestMatchers("/api/users").hasRole("ADMIN").requestMatchers("/api/travelers/**").hasRole("EMPLOYEE")
                         .requestMatchers("/api/reviews/**").hasRole("EMPLOYEE")
@@ -78,7 +86,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/payments/**").hasRole("EMPLOYEE")
                         .requestMatchers("/api/travel-histories/**").hasRole("EMPLOYEE")
                         .requestMatchers("/api/users/**").hasRole("EMPLOYEE")
-                        .requestMatchers("/api/bundles/**").hasRole("EMPLOYEE")
+                        .requestMatchers("/api/bundles/**").hasRole("EMPLOYEE") // Outras rotas de bundles (CRUD operations)
                         .requestMatchers("/api/locations/**").hasRole("EMPLOYEE")
                         .requestMatchers("/api/medias/**").hasRole("EMPLOYEE")
 
