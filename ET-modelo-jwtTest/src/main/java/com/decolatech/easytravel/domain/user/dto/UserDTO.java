@@ -12,7 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
-
+//comentario para um push teste
 @Getter
 @Setter
 @ToString(exclude = {"password"})
